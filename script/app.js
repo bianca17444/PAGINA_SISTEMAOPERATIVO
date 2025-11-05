@@ -815,6 +815,7 @@ function showWindow(page) {
     window.classList.remove('minimized');
     isMinimized = false;
     isMaximized = false;
+    window.classList.remove('maximized'); // Asegura que no esté maximizada al abrir
 }
 
 // Close window
@@ -877,12 +878,17 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     
     // Window controls
-    document.querySelector('.close-btn').addEventListener('click', closeWindow);
-    document.querySelector('.minimize-btn').addEventListener('click', minimizeWindow);
-    document.querySelector('.maximize-btn').addEventListener('click', toggleMaximize);
+    const closeBtn = document.querySelector('.close-btn');
+    const minimizeBtn = document.querySelector('.minimize-btn');
+    const maximizeBtn = document.querySelector('.maximize-btn');
+
+    if (closeBtn) closeBtn.addEventListener('click', closeWindow);
+    if (minimizeBtn) minimizeBtn.addEventListener('click', minimizeWindow);
+    if (maximizeBtn) maximizeBtn.addEventListener('click', toggleMaximize);
     
-    // Start button - go to desktop
-    document.querySelector('.start-button').addEventListener('click', closeWindow);
+    // Start button - go to desktop/close window
+    const startButton = document.querySelector('.start-button');
+    if (startButton) startButton.addEventListener('click', closeWindow);
     
     // System tray icons
     document.querySelectorAll('.tray-icon[data-modal]').forEach(btn => {
@@ -924,6 +930,7 @@ document.addEventListener('DOMContentLoaded', () => {
             document.body.style.transition = 'opacity 0.5s ease';
             document.body.style.opacity = '0';
             setTimeout(() => {
+                // Modificación simple para simular el apagado sin cambiar rutas de archivos
                 document.body.innerHTML = '<div style="display: flex; align-items: center; justify-content: center; height: 100vh; background: #000; color: #fff; font-family: monospace; font-size: 24px;">Sistema apagado</div>';
                 document.body.style.opacity = '1';
             }, 500);
@@ -938,4 +945,47 @@ document.addEventListener('DOMContentLoaded', () => {
             isMinimized = false;
         }
     });
+
+    // Simple Dragging for the window (Optional - requires more complex logic for proper drag)
+    const windowEl = document.getElementById('content-window');
+    const titleBar = document.querySelector('.window-titlebar');
+
+    if (windowEl && titleBar) {
+        let isDragging = false;
+        let offset = { x: 0, y: 0 };
+
+        titleBar.addEventListener('mousedown', (e) => {
+            if (isMaximized) return; // Don't drag if maximized
+
+            isDragging = true;
+            windowEl.style.transition = 'none'; // Disable transition while dragging
+
+            const rect = windowEl.getBoundingClientRect();
+            offset.x = e.clientX - rect.left;
+            offset.y = e.clientY - rect.top;
+
+            windowEl.style.cursor = 'grabbing';
+        });
+
+        document.addEventListener('mousemove', (e) => {
+            if (!isDragging) return;
+            
+            // Calculate new position
+            let newX = e.clientX - offset.x;
+            let newY = e.clientY - offset.y;
+
+            // Apply position (using transform to maintain window positioning relative to its initial centered state)
+            windowEl.style.left = `${newX}px`;
+            windowEl.style.top = `${newY}px`;
+            windowEl.style.transform = 'none'; // Overwrite the initial translate(-50%, -50%)
+        });
+
+        document.addEventListener('mouseup', () => {
+            if (isDragging) {
+                isDragging = false;
+                windowEl.style.transition = 'all 0.3s ease'; // Re-enable transition
+                windowEl.style.cursor = 'default';
+            }
+        });
+    }
 });
